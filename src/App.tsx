@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Search } from "lucide-react"; // иконка поиска
 
 const mockAnime = [
   {
@@ -36,6 +35,7 @@ const mockAnime = [
 
 export default function App() {
   const [query, setQuery] = useState("");
+  const [selectedTab, setSelectedTab] = useState("home");
   const [selectedAnime, setSelectedAnime] = useState(null);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
@@ -44,8 +44,26 @@ export default function App() {
     a.title.toLowerCase().includes(query.toLowerCase())
   );
 
-  // Случайные рекомендации
   const recommendations = mockAnime.sort(() => 0.5 - Math.random()).slice(0, 3);
+  const topAnime = mockAnime.sort(() => 0.5 - Math.random()).slice(0, 4);
+
+  const renderAnimeCard = (anime) => (
+    <div
+      key={anime.id}
+      className="bg-gray-800 rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-purple-500/50 transition cursor-pointer"
+      onClick={() => {
+        setSelectedAnime(anime);
+        setSelectedSeason(1);
+        setSelectedEpisode(1);
+      }}
+    >
+      <img src={anime.image} alt={anime.title} className="w-full h-64 object-cover" />
+      <div className="p-4 flex justify-between items-center">
+        <h3 className="font-bold">{anime.title}</h3>
+        <span className="text-yellow-400">★ {(Math.random() * 3 + 7).toFixed(1)}</span>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-r from-purple-900 via-indigo-950 to-black text-white p-6">
@@ -53,47 +71,37 @@ export default function App() {
         AnimeWave 🌊
       </h1>
 
+      {/* Навигация */}
+      <div className="flex justify-center gap-6 mb-8">
+        {["home", "top", "recommendations"].map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setSelectedTab(tab)}
+            className={`px-4 py-2 rounded-full font-semibold transition ${
+              selectedTab === tab
+                ? "bg-purple-600 text-white"
+                : "bg-white/10 hover:bg-purple-500/30"
+            }`}
+          >
+            {tab === "home" ? "Главная" : tab === "top" ? "Топ" : "Рекомендации"}
+          </button>
+        ))}
+      </div>
+
       {/* Поиск */}
-      <div className="flex justify-center mb-8">
-        <div className="relative w-full md:w-1/2">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+      {selectedTab === "home" && (
+        <div className="flex justify-center mb-8">
           <input
             type="text"
             placeholder="Искать аниме..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full p-3 pl-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 focus:border-purple-500 focus:ring-2 focus:ring-purple-500 outline-none transition"
+            className="w-full md:w-1/2 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 focus:border-purple-500 focus:ring-2 focus:ring-purple-500 outline-none transition text-black"
           />
-        </div>
-      </div>
-
-      {/* Рекомендации */}
-      {!selectedAnime && (
-        <div className="mb-10">
-          <h2 className="text-2xl font-bold mb-4">🎯 Рекомендуем</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {recommendations.map((anime) => (
-              <div
-                key={anime.id}
-                className="bg-gray-800 rounded-xl overflow-hidden shadow-lg hover:scale-105 hover:shadow-purple-500/50 transition cursor-pointer"
-                onClick={() => setSelectedAnime(anime)}
-              >
-                <img
-                  src={anime.image}
-                  alt={anime.title}
-                  className="w-full h-64 object-cover"
-                />
-                <div className="p-4 flex justify-between items-center">
-                  <h3 className="font-bold">{anime.title}</h3>
-                  <span className="text-yellow-400">★ {(Math.random() * 3 + 7).toFixed(1)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
-      {/* Если выбрали аниме */}
+      {/* Секция контента */}
       {selectedAnime ? (
         <div className="bg-gray-900 rounded-2xl p-6 shadow-xl">
           <button
@@ -136,21 +144,17 @@ export default function App() {
               onChange={(e) => setSelectedEpisode(Number(e.target.value))}
               className="text-black rounded p-1"
             >
-              {selectedAnime.seasons
-                .find((s) => s.season === selectedSeason)
-                .episodes &&
-                Array.from(
-                  {
-                    length: selectedAnime.seasons.find(
-                      (s) => s.season === selectedSeason
-                    ).episodes,
-                  },
-                  (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {i + 1}
-                    </option>
-                  )
-                )}
+              {Array.from(
+                {
+                  length: selectedAnime.seasons.find((s) => s.season === selectedSeason)
+                    .episodes,
+                },
+                (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
+                )
+              )}
             </select>
           </div>
 
@@ -163,28 +167,26 @@ export default function App() {
           </div>
         </div>
       ) : (
-        // Список аниме
         <div>
-          <h2 className="text-2xl font-bold mb-4">🔥 Популярное</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {filtered.map((anime) => (
-              <div
-                key={anime.id}
-                className="bg-gray-800 rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-purple-500/50 transition cursor-pointer"
-                onClick={() => setSelectedAnime(anime)}
-              >
-                <img
-                  src={anime.image}
-                  alt={anime.title}
-                  className="w-full h-64 object-cover"
-                />
-                <div className="p-4 flex justify-between items-center">
-                  <h3 className="font-bold">{anime.title}</h3>
-                  <span className="text-yellow-400">★ {(Math.random() * 3 + 7).toFixed(1)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          {selectedTab === "home" && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              {filtered.map(renderAnimeCard)}
+            </div>
+          )}
+
+          {selectedTab === "top" && (
+            <div>
+              <h2 className="text-2xl font-bold mb-4">🔥 Топ аниме</h2>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{topAnime.map(renderAnimeCard)}</div>
+            </div>
+          )}
+
+          {selectedTab === "recommendations" && (
+            <div>
+              <h2 className="text-2xl font-bold mb-4">🎯 Рекомендации</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">{recommendations.map(renderAnimeCard)}</div>
+            </div>
+          )}
         </div>
       )}
     </div>
